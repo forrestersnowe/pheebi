@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pheebi — Modern Messaging</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --bg-app: #0a0a0b;
+      --bg-sidebar: #111113;
+      --bg-panel: #161619;
+      --bg-elevated: #1f1f24;
+      --text-main: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --border: #27272a;
+      --bubble-me: #2563eb;
+      --bubble-them: #1f1f24;
+    }
+    .light-mode {
+      --bg-app: #f4f4f5;
+      --bg-sidebar: #ffffff;
+      --bg-panel: #ffffff;
+      --bg-elevated: #f4f4f5;
+      --text-main: #09090b;
+      --text-muted: #71717a;
+      --border: #e4e4e7;
+      --bubble-me: #09090b;
+      --bubble-them: #e4e4e7;
+    }
+    .pal-arctic { --accent: #38bdf8; --accent-hover: #0ea5e9; --bubble-me: #0284c7; }
+    .pal-emerald { --accent: #34d399; --accent-hover: #10b981; --bubble-me: #059669; }
+    .pal-rose { --accent: #fb7185; --accent-hover: #f43f5e; --bubble-me: #e11d48; }
+    .pal-amber { --accent: #fbbf24; --accent-hover: #f59e0b; --bubble-me: #d97706; }
+    .pal-mono { --accent: #a1a1aa; --accent-hover: #71717a; --bubble-me: #3f3f46; }
+    .light-mode.pal-mono { --bubble-me: #18181b; }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      background: var(--bg-app);
+      color: var(--text-main);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .p-bg-app { background: var(--bg-app); }
+    .p-bg-sidebar { background: var(--bg-sidebar); }
+    .p-bg-panel { background: var(--bg-panel); }
+    .p-bg-elevated { background: var(--bg-elevated); }
+    .p-border { border-color: var(--border); }
+    .p-muted { color: var(--text-muted); }
+    .p-accent-bg { background: var(--accent); color: #09090b; }
+    .p-accent-bg:hover { background: var(--accent-hover); }
+    .p-accent-text { color: var(--accent); }
+    .p-bubble-me { background: var(--bubble-me); color: #ffffff; }
+    .p-bubble-them { background: var(--bubble-them); color: var(--text-main); }
+
+    .nice-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .nice-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-in { animation: fadeIn 0.2s ease-out forwards; }
+
+    @keyframes ringPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .anim-ring { animation: ringPulse 1.4s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <div id="root" class="min-h-screen flex flex-col"></div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-semibold shadow-2xl border p-border p-bg-elevated"></div>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"></div>
+
+<script>
+/* =========================================================
+   1. PHEEBI ARCTIC FOX MASCOT (Polished SVG)
+   Fluffy white fur, expressive eyes, friendly playful look.
+========================================================= */
+function foxMascotSVG(size = 64, mood = 'happy') {
+  const wink = mood === 'wink'
+    ? `<path d="M58 51 Q64 46 70 51" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" fill="none"/>`
+    : `<circle cx="64" cy="51" r="4.6" fill="#0f172a"/><circle cx="65.6" cy="49.3" r="1.7" fill="#fff"/>`;
+  return `
+    <svg viewBox="0 0 100 100" width="${size}" height="${size}" class="block shrink-0" aria-label="Pheebi the Arctic Fox">
+      <!-- Outer fluffy ears -->
+      <path d="M18 46 L14 14 Q28 18 40 34 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M22 40 L20 22 Q29 25 35 34 Z" fill="#fce7f3"/>
+      <path d="M82 46 L86 14 Q72 18 60 34 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M78 40 L80 22 Q71 25 65 34 Z" fill="#fce7f3"/>
+      <!-- Fluffy cheek puffs -->
+      <path d="M12 58 Q18 44 30 36 Q50 28 70 36 Q82 44 88 58 Q92 70 76 76 Q64 84 50 86 Q36 84 24 76 Q8 70 12 58 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+      <!-- Soft blue-grey arctic shading -->
+      <path d="M24 72 Q50 86 76 72 Q66 84 50 86 Q34 84 24 72 Z" fill="#e2e8f0"/>
+      <!-- Forehead tuft -->
+      <path d="M44 33 Q50 24 56 33 Q52 38 48 38 Z" fill="#ffffff"/>
+      <!-- Rosy cheeks -->
+      <ellipse cx="29" cy="60" rx="5.5" ry="3.2" fill="#fbcfe8" opacity="0.75"/>
+      <ellipse cx="71" cy="60" rx="5.5" ry="3.2" fill="#fbcfe8" opacity="0.75"/>
+      <!-- Expressive eyes -->
+      <circle cx="36" cy="51" r="4.6" fill="#0f172a"/><circle cx="37.6" cy="49.3" r="1.7" fill="#fff"/>
+      ${wink}
+      <!-- Cute dark nose -->
+      <path d="M45 61 Q50 58 55 61 Q52 66 50 66 Q48 66 45 61 Z" fill="#0f172a"/>
+      <!-- Smile -->
+      <path d="M43 69 Q50 75 57 69" stroke="#334155" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+      <!-- Scarf / collar accent -->
+      <path d="M32 84 Q50 93 68 84 L64 92 Q50 98 36 92 Z" fill="var(--accent)"/>
+    </svg>
+  `;
+}
+
+/* =========================================================
+   2. STATE, CODES & REALISTIC SAMPLE DATA
+========================================================= */
+function genSignInCode() {
+  const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const r = n => Array.from({length:n}, () => c[Math.floor(Math.random()*c.length)]).join('');
+  return `${r(4)}-${r(3)}`;
+}
+function genFriendCode() {
+  const n = () => Math.floor(1000 + Math.random() * 9000);
+  const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const l = () => Array.from({length:3}, () => c[Math.floor(Math.random()*c.length)]).join('');
+  return `${n()}${l()}`;
+}
+
+const DEFAULT_DATA = {
+  theme: 'dark', // dark | light
+  palette: 'arctic', // arctic | emerald | rose | amber | mono
+  notifSound: true,
+  animatedAvatar: false,
+  currentUser: null,
+  friends: [],
+  requests: [],
+  blocked: [],
+  reports: [],
+  conversations: [],
+  notifications: [],
+  parent: {
+    pin: '4321',
+    consentVerified: false,
+    screenLimitMins: 90,
+    allowUnknownRequests: false,
+    allowCalls: true,
+    alerts: [],
+    sessions: [
+      { device: 'Web Browser (This Device)', location: 'Current Session', active: true }
+    ]
+  }
+};
+
+let db = loadDB();
+let view = db.currentUser ? 'app' : 'welcome'; // welcome | signup | login | recovery | app
+let appTab = 'chats'; // chats | friends | requests | notifications | profile | customize | privacy | parent | help
+let activeConvId = db.conversations[0]?.id || null;
+let replyToId = null;
+let editingMsgId = null;
+let searchQuery = '';
+let activeCall = null;
+let showStickerPicker = false;
+let convThemeTarget = null;
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem('pheebi_app_v2');
+    if (raw) return { ...DEFAULT_DATA, ...JSON.parse(raw) };
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+function saveDB() {
+  try { localStorage.setItem('pheebi_app_v2', JSON.stringify(db)); } catch (e) {}
+}
+
+let toastT = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function applyTheme() {
+  document.body.className = `${db.theme === 'light' ? 'light-mode' : ''} pal-${db.palette}`.trim();
+}
+
+function openModal(html) {
+  const m = document.getElementById('modal-root');
+  m.innerHTML = `<div class="w-full max-w-md rounded-3xl p-5 border p-border p-bg-panel shadow-2xl anim-in">${html}</div>`;
+  m.classList.remove('hidden');
+}
+function closeModal() {
+  document.getElementById('modal-root').classList.add('hidden');
+}
+
+/* =========================================================
+   3. ROOT RENDERER
+========================================================= */
+function render() {
+  applyTheme();
+  const root = document.getElementById('root');
+  if (view === 'welcome') return renderWelcome(root);
+  if (view === 'signup') return renderSignup(root);
+  if (view === 'login') return renderLogin(root);
+  if (view === 'recovery') return renderRecovery(root);
+  renderMainApp(root);
+}
+
+/* ---------- WELCOME / LANDING ---------- */
+function renderWelcome(root) {
+  root.innerHTML = `
+    <div class="flex-1 flex flex-col items-center justify-center p-6 text-center anim-in">
+      <div class="max-w-lg w-full space-y-6">
+        <div class="mx-auto w-28 h-28 rounded-3xl p-bg-elevated border p-border flex items-center justify-center shadow-2xl">
+          ${foxMascotSVG(92)}
+        </div>
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full p-bg-elevated border p-border p-accent-text mb-3">Friends & Family Messaging</span>
+          <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight">Meet Pheebi</h1>
+          <p class="p-muted mt-3 text-sm sm:text-base leading-relaxed">
+            Simple like iMessage. Customizable like Discord. Built for safe, playful conversations with your friends and family.
+          </p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+          <button onclick="view='app'; render();" class="p-accent-bg font-bold px-7 py-3.5 rounded-2xl text-sm shadow-lg transition">Open My Pheebi</button>
+          <button onclick="view='signup'; render();" class="p-bg-elevated border p-border font-bold px-7 py-3.5 rounded-2xl text-sm hover:opacity-90 transition">Create Account</button>
+          <button onclick="view='login'; render();" class="p-bg-panel border p-border font-semibold px-6 py-3.5 rounded-2xl text-sm p-muted hover:opacity-90 transition">Sign In</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- SIGN UP ---------- */
+function renderSignup(root) {
+  root.innerHTML = `
+    <div class="flex-1 flex items-center justify-center p-5 anim-in">
+      <form onsubmit="handleSignup(event)" class="w-full max-w-md rounded-3xl p-6 sm:p-8 border p-border p-bg-panel shadow-2xl space-y-4">
+        <div class="flex items-center gap-3">
+          ${foxMascotSVG(52)}
+          <div>
+            <h2 class="text-xl font-bold">Create your Pheebi account</h2>
+            <p class="text-xs p-muted">You’ll receive a private sign-in code & friend code.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="text-xs font-semibold p-muted">First Name</label>
+            <input id="su-first" required placeholder="e.g. Jovi" class="w-full mt-1 px-3.5 py-2.5 rounded-xl p-bg-elevated border p-border text-sm outline-none" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold p-muted">Last Initial</label>
+            <input id="su-init" required maxlength="1" placeholder="M" class="w-full mt-1 px-3.5 py-2.5 rounded-xl p-bg-elevated border p-border text-sm uppercase text-center outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold p-muted">Birthday (for age-appropriate safety)</label>
+          <input id="su-bday" type="date" required class="w-full mt-1 px-3.5 py-2.5 rounded-xl p-bg-elevated border p-border text-sm outline-none" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold p-muted">Recovery Email (optional)</label>
+          <input id="su-email" type="email" placeholder="you@example.com" class="w-full mt-1 px-3.5 py-2.5 rounded-xl p-bg-elevated border p-border text-sm outline-none" />
+        </div>
+        <button type="submit" class="w-full p-accent-bg font-bold py-3 rounded-xl text-sm">Create Account</button>
+        <div class="text-center text-xs p-muted">
+          Already have a code? <button type="button" onclick="view='login'; render();" class="p-accent-text font-semibold">Sign in</button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+
+function handleSignup(e) {
+  e.preventDefault();
+  const fn = document.getElementById('su-first').value.trim();
+  const li = document.getElementById('su-init').value.trim().toUpperCase();
+  const bday = document.getElementById('su-bday').value;
+  const email = document.getElementById('su-email').value.trim();
+  const signInCode = genSignInCode();
+  const friendCode = genFriendCode();
+  const age = bday ? Math.floor((Date.now() - new Date(bday).getTime()) / (365.25 * 24 * 3600 * 1000)) : 13;
+  const isChild = age < 13;
+
+  db.currentUser = {
+    id: 'u_' + Date.now(),
+    firstName: fn,
+    lastInitial: li,
+    displayName: `${fn} ${li}.`,
+    signInCode,
+    friendCode,
+    recoveryEmail: email,
+    emailVerified: false,
+    status: 'Online',
+    bio: '',
+    birthday: bday,
+    online: true,
+    isChild
+  };
+  if (isChild) {
+    db.parent.alerts.unshift({ id: 'a' + Date.now(), text: `${fn} ${li}. created an under-13 account awaiting parental consent.`, time: 'Just now' });
+  }
+  saveDB();
+  openModal(`
+    <div class="text-center space-y-3">
+      <div class="mx-auto w-16 h-16">${foxMascotSVG(64, 'wink')}</div>
+      <h3 class="text-lg font-bold">Welcome to Pheebi, ${fn}!</h3>
+      <p class="text-xs p-muted">Save your private sign-in code somewhere safe. Never share it publicly.</p>
+      <div class="rounded-2xl p-3 p-bg-elevated border p-border">
+        <div class="text-[10px] uppercase font-bold p-muted">Private Sign-In Code</div>
+        <div class="text-xl font-mono font-bold tracking-widest mt-0.5">${signInCode}</div>
+      </div>
+      <div class="rounded-2xl p-3 p-bg-elevated border p-border">
+        <div class="text-[10px] uppercase font-bold p-muted">Friend Code (Share with friends)</div>
+        <div class="text-xl font-mono font-bold p-accent-text tracking-widest mt-0.5">${friendCode}</div>
+      </div>
+      ${isChild ? `<div class="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2">Under-13 account detected: Parental approval is required in the Parents tab.</div>` : ''}
+      <button onclick="closeModal(); view='app'; appTab='chats'; render();" class="w-full p-accent-bg font-bold py-2.5 rounded-xl text-sm">Open Pheebi</button>
+    </div>
+  `);
+}
+
+/* ---------- LOGIN ---------- */
+function renderLogin(root) {
+  root.innerHTML = `
+    <div class="flex-1 flex items-center justify-center p-5 anim-in">
+      <form onsubmit="handleLogin(event)" class="w-full max-w-sm rounded-3xl p-6 sm:p-8 border p-border p-bg-panel shadow-2xl space-y-4">
+        <div class="text-center space-y-2">
+          <div class="mx-auto w-16 h-16">${foxMascotSVG(64)}</div>
+          <h2 class="text-xl font-bold">Sign in to Pheebi</h2>
+          <p class="text-xs p-muted">Enter your private sign-in code (XXXX-XXX).</p>
+        </div>
+        <div>
+          <label class="text-xs font-semibold p-muted">Private Sign-In Code (XXXX-XXX)</label>
+          <input id="li-code" required placeholder="XXXX-XXX" class="w-full mt-1 px-4 py-3 rounded-xl p-bg-elevated border p-border text-center font-mono text-lg tracking-widest uppercase outline-none" />
+        </div>
+        <button type="submit" class="w-full p-accent-bg font-bold py-3 rounded-xl text-sm">Sign In</button>
+        <div class="flex justify-between text-xs p-muted pt-1">
+          <button type="button" onclick="view='recovery'; render();" class="hover:underline">Forgot code?</button>
+          <button type="button" onclick="view='signup'; render();" class="p-accent-text font-semibold">Create account</button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+function handleLogin(e) {
+  e.preventDefault();
+  const code = document.getElementById('li-code').value.trim().toUpperCase();
+  if (db.currentUser && code === db.currentUser.signInCode) {
+    view = 'app';
+    showToast('Welcome back!');
+    render();
+  } else {
+    showToast('No account matches that sign-in code.');
+  }
+}
+
+/* ---------- RECOVERY ---------- */
+function renderRecovery(root) {
+  root.innerHTML = `
+    <div class="flex-1 flex items-center justify-center p-5 anim-in">
+      <div class="w-full max-w-sm rounded-3xl p-6 border p-border p-bg-panel shadow-2xl space-y-4 text-center">
+        <div class="mx-auto w-16 h-16">${foxMascotSVG(64)}</div>
+        <h2 class="text-xl font-bold">Account Recovery</h2>
+        <p class="text-xs p-muted">For security, Pheebi never reveals existing sign-in codes. Enter your verified recovery email to issue a new reset link.</p>
+        <input id="rec-email" type="email" placeholder="Recovery email" class="w-full px-4 py-2.5 rounded-xl p-bg-elevated border p-border text-sm outline-none" />
+        <button onclick="showToast('Reset instructions queued (backend required for live email)'); view='login'; render();" class="w-full p-accent-bg font-bold py-2.5 rounded-xl text-sm">Send Reset Link</button>
+        <button onclick="view='login'; render();" class="text-xs p-muted hover:underline">Back to Sign In</button>
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================================
+   4. MAIN APPLICATION LAYOUT
+========================================================= */
+function renderMainApp(root) {
+  const unreadNotifs = db.notifications.filter(n => !n.read).length;
+  const pendingReqs = db.requests.filter(r => r.status === 'pending').length;
+
+  const navItems = [
+    { id: 'chats', icon: '💬', label: 'Chats' },
+    { id: 'friends', icon: '👥', label: 'Friends' },
+    { id: 'requests', icon: '✉️', label: 'Requests', badge: pendingReqs },
+    { id: 'notifications', icon: '🔔', label: 'Alerts', badge: unreadNotifs },
+    { id: 'profile', icon: '🦊', label: 'Profile' },
+    { id: 'customize', icon: '🎨', label: 'Customize' },
+    { id: 'privacy', icon: '🔒', label: 'Privacy' },
+    { id: 'parent', icon: '🛡️', label: 'Parents' },
+    { id: 'help', icon: '❓', label: 'Help' }
+  ];
+
+  root.innerHTML = `
+    <div class="flex-1 flex h-screen overflow-hidden">
+      <!-- Left Navigation Rail -->
+      <aside class="w-16 sm:w-20 p-bg-sidebar border-r p-border flex flex-col items-center py-3 gap-1.5 shrink-0">
+        <button onclick="view='welcome'; render();" title="Pheebi Home" class="w-11 h-11 rounded-2xl p-bg-elevated border p-border flex items-center justify-center mb-2 hover:scale-105 transition">
+          ${foxMascotSVG(36)}
+        </button>
+        <div class="flex-1 flex flex-col items-center gap-1 overflow-y-auto nice-scroll w-full px-1">
+          ${navItems.map(item => `
+            <button onclick="appTab='${item.id}'; render();" title="${item.label}" class="relative w-full py-2 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-semibold transition ${appTab === item.id ? 'p-bg-elevated p-accent-text border p-border' : 'p-muted hover:opacity-100'}">
+              <span class="text-lg leading-none">${item.icon}</span>
+              <span class="hidden sm:inline">${item.label}</span>
+              ${item.badge ? `<span class="absolute top-1 right-2 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">${item.badge}</span>` : ''}
+            </button>
+          `).join('')}
+        </div>
+      </aside>
+
+      <!-- Main Panel Area -->
+      <div class="flex-1 flex overflow-hidden">
+        ${appTab === 'chats' ? renderChatsTab() :
+          appTab === 'friends' ? renderFriendsTab() :
+          appTab === 'requests' ? renderRequestsTab() :
+          appTab === 'notifications' ? renderNotifsTab() :
+          appTab === 'profile' ? renderProfileTab() :
+          appTab === 'customize' ? renderCustomizeTab() :
+          appTab === 'privacy' ? renderPrivacyTab() :
+          appTab === 'parent' ? renderParentTab() :
+          renderHelpTab()}
+      </div>
+    </div>
+
+    ${activeCall ? `
+      <div class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center gap-5 text-white anim-in">
+        <div class="w-24 h-24 rounded-full p-bg-elevated border-2 border-sky-400 flex items-center justify-center text-5xl anim-ring">${activeCall.avatar}</div>
+        <div class="text-center">
+          <div class="text-2xl font-bold">${activeCall.name}</div>
+          <div class="text-sm text-sky-300 mt-1">${activeCall.kind} Call • Demo UI (WebRTC ready)</div>
+        </div>
+        <button onclick="activeCall=null; render();" class="px-8 py-3 rounded-full bg-rose-500 hover:bg-rose-600 font-bold text-sm">End Call</button>
+      </div>
+    ` : ''}
+  `;
+
+  const sc = document.getElementById('msg-scroll');
+  if (sc) sc.scrollTop = sc.scrollHeight;
+}
+
+/* ---------- TAB: CHATS ---------- */
+function renderChatsTab() {
+  const conv = db.conversations.find(c => c.id === activeConvId);
+  const filteredMsgs = conv
+    ? conv.messages.filter(m => !searchQuery || m.text.toLowerCase().includes(searchQuery.toLowerCase()))
+    : [];
+  const pinnedMsg = conv && conv.pinnedId ? conv.messages.find(m => m.id === conv.pinnedId) : null;
+
+  return `
+    <!-- Conversation List -->
+    <div class="w-64 sm:w-72 p-bg-panel border-r p-border flex flex-col shrink-0 ${conv ? 'hidden md:flex' : 'flex'}">
+      <div class="p-3.5 border-b p-border flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-base leading-tight">Messages</h2>
+          <div class="text-[10px] p-muted">Friend Code: <span class="font-mono p-accent-text">${db.currentUser.friendCode}</span></div>
+        </div>
+        <button onclick="openNewGroupModal()" title="New Group" class="w-8 h-8 rounded-xl p-bg-elevated border p-border text-sm font-bold hover:opacity-80">+</button>
+      </div>
+      <div class="p-2.5">
+        <input value="${searchQuery}" oninput="searchQuery=this.value; render();" placeholder="Search messages..." class="w-full px-3 py-2 rounded-xl p-bg-elevated border p-border text-xs outline-none" />
+      </div>
+      <div class="flex-1 overflow-y-auto nice-scroll px-2 space-y-1">
+        ${db.conversations.length === 0 ? `
+          <div class="p-4 text-center space-y-2 mt-6">
+            <div class="mx-auto w-12 h-12">${foxMascotSVG(48)}</div>
+            <div class="text-xs font-semibold">No conversations yet</div>
+            <div class="text-[11px] p-muted">Add a friend by code or tap + to start a private group.</div>
+          </div>
+        ` : db.conversations.map(c => {
+          const last = c.messages[c.messages.length - 1];
+          const active = c.id === activeConvId;
+          return `
+            <button onclick="activeConvId='${c.id}'; replyToId=null; editingMsgId=null; render();" class="w-full p-2.5 rounded-2xl flex items-center gap-3 text-left transition ${active ? 'p-bg-elevated border p-border' : 'hover:opacity-90'}">
+              <div class="w-10 h-10 rounded-full bg-gradient-to-br ${c.color} flex items-center justify-center text-lg shrink-0">${c.avatar}</div>
+              <div class="flex-1 min-w-0">
+                <div class="flex justify-between items-baseline gap-1">
+                  <span class="font-semibold text-sm truncate">${c.name}</span>
+                  <span class="text-[10px] p-muted shrink-0">${last ? last.time : ''}</span>
+                </div>
+                <div class="text-xs p-muted truncate">${last ? last.text : 'No messages yet'}</div>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Active Conversation -->
+    <div class="flex-1 flex flex-col p-bg-app overflow-hidden">
+      ${!conv ? `
+        <div class="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
+          ${foxMascotSVG(92)}
+          <div class="font-bold text-lg">Pick a conversation</div>
+          <p class="text-xs p-muted max-w-xs">Pheebi is ready when you are! Select a friend or create a private group chat.</p>
+        </div>
+      ` : `
+        <!-- Chat Header -->
+        <div class="h-14 px-4 border-b p-border p-bg-panel flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-3 min-w-0">
+            <button onclick="activeConvId=null; render();" class="md:hidden p-muted text-lg">‹</button>
+            <div class="w-9 h-9 rounded-full bg-gradient-to-br ${conv.color} flex items-center justify-center text-base shrink-0">${conv.avatar}</div>
+            <div class="min-w-0">
+              <div class="font-bold text-sm truncate">${conv.name} ${conv.type === 'group' ? `<span class="text-[10px] p-muted font-normal">(${conv.members.length} members)</span>` : ''}</div>
+              <div class="text-[10px] text-emerald-400 font-medium">${conv.type === 'group' ? 'Private Group' : 'Online'}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="activeCall={name:'${conv.name}',avatar:'${conv.avatar}',kind:'Voice'}; render();" title="Voice Call" class="w-8 h-8 rounded-xl p-bg-elevated border p-border text-xs">📞</button>
+            <button onclick="activeCall={name:'${conv.name}',avatar:'${conv.avatar}',kind:'Video'}; render();" title="Video Call" class="w-8 h-8 rounded-xl p-bg-elevated border p-border text-xs">📹</button>
+          </div>
+        </div>
+
+        ${pinnedMsg ? `
+          <div class="px-4 py-2 text-xs p-bg-elevated border-b p-border flex items-center justify-between gap-2">
+            <span class="truncate">📌 <strong>Pinned:</strong> ${pinnedMsg.text}</span>
+            <button onclick="unpinMsg()" class="p-muted hover:text-rose-400">✕</button>
+          </div>
+        ` : ''}
+
+        <!-- Messages Feed -->
+        <div id="msg-scroll" class="flex-1 overflow-y-auto nice-scroll p-4 space-y-3">
+          ${filteredMsgs.map(m => {
+            const isMe = m.from === 'u_me';
+            const rep = m.replyTo ? conv.messages.find(x => x.id === m.replyTo) : null;
+            return `
+              <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} group">
+                ${!isMe ? `<span class="text-[10px] p-muted ml-2 mb-0.5">${m.sender}</span>` : ''}
+                ${rep ? `<div class="text-[10px] p-muted px-2.5 py-1 mb-0.5 rounded-lg p-bg-elevated border p-border max-w-[75%] truncate">↩ ${rep.sender}: ${rep.text}</div>` : ''}
+                <div class="relative max-w-[78%] px-3.5 py-2.5 rounded-2xl text-sm shadow-sm ${isMe ? 'p-bubble-me rounded-br-sm' : 'p-bubble-them rounded-bl-sm'}">
+                  ${m.text}
+                  <div class="text-[9px] opacity-65 mt-1 flex items-center justify-end gap-1">
+                    <span>${m.time}</span>
+                    ${m.edited ? '<span>(edited)</span>' : ''}
+                    ${isMe && m.read ? '<span>✓✓</span>' : ''}
+                  </div>
+                </div>
+                ${m.reactions?.length ? `<div class="flex gap-1 mt-0.5 mx-1">${m.reactions.map(r => `<span class="text-[11px] px-1.5 py-0.5 rounded-full p-bg-elevated border p-border">${r}</span>`).join('')}</div>` : ''}
+                <div class="flex gap-1.5 mt-0.5 mx-1 opacity-0 group-hover:opacity-100 transition text-[11px]">
+                  <button onclick="reactToMsg('${m.id}','❤️')" title="Love">❤️</button>
+                  <button onclick="reactToMsg('${m.id}','😂')" title="Laugh">😂</button>
+                  <button onclick="replyToId='${m.id}'; render();" title="Reply" class="p-muted hover:underline">Reply</button>
+                  <button onclick="pinMsg('${m.id}')" title="Pin" class="p-muted hover:underline">Pin</button>
+                  ${isMe ? `<button onclick="startEditMsg('${m.id}')" class="p-muted hover:underline">Edit</button><button onclick="deleteMsg('${m.id}')" class="text-rose-400 hover:underline">Delete</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Composer -->
+        <div class="p-3 border-t p-border p-bg-panel shrink-0 relative">
+          ${showStickerPicker ? `
+            <div class="absolute bottom-16 left-3 p-2.5 rounded-2xl p-bg-elevated border p-border shadow-xl flex gap-2 text-2xl anim-in">
+              ${['🦊','❤️','😂','🔥','👍','🎉','✨','😴'].map(s => `<button type="button" onclick="sendDemoAttachment('${s}'); showStickerPicker=false; render();" class="hover:scale-125 transition">${s}</button>`).join('')}
+            </div>
+          ` : ''}
+          ${replyToId ? `<div class="text-[11px] p-muted mb-1.5 flex justify-between items-center px-2"><span>Replying to message...</span><button onclick="replyToId=null; render();">✕</button></div>` : ''}
+          ${editingMsgId ? `<div class="text-[11px] p-accent-text mb-1.5 flex justify-between items-center px-2"><span>Editing message...</span><button onclick="editingMsgId=null; render();">Cancel</button></div>` : ''}
+          <form onsubmit="sendMsg(event)" class="flex items-center gap-2">
+            <label title="Upload Photo or Video" class="w-9 h-9 rounded-xl p-bg-elevated border p-border text-sm shrink-0 flex items-center justify-center cursor-pointer">
+              📎
+              <input type="file" accept="image/*,video/*" class="hidden" onchange="handleMediaUpload(this)" />
+            </label>
+            <button type="button" onclick="showStickerPicker=!showStickerPicker; render();" title="Stickers" class="w-9 h-9 rounded-xl p-bg-elevated border p-border text-sm shrink-0">😊</button>
+            <button type="button" onclick="sendDemoAttachment('🎤 Voice message (0:04)')" title="Voice Message" class="w-9 h-9 rounded-xl p-bg-elevated border p-border text-sm shrink-0">🎤</button>
+            <input id="chat-input" type="text" placeholder="${editingMsgId ? 'Edit your message...' : 'Message ' + conv.name + '...'}" autocomplete="off" class="flex-1 px-4 py-2.5 rounded-2xl p-bg-elevated border p-border text-sm outline-none" />
+            <button type="submit" class="p-accent-bg font-bold px-4 py-2.5 rounded-2xl text-sm shrink-0">${editingMsgId ? 'Save' : 'Send'}</button>
+          </form>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function handleMediaUpload(input) {
+  const file = input.files?.[0];
+  if (!file) return;
+  const label = file.type.startsWith('video') ? `🎬 Video: ${file.name}` : `📷 Photo: ${file.name}`;
+  sendDemoAttachment(label);
+  input.value = '';
+}
+
+function sendMsg(e) {
+  e.preventDefault();
+  const inp = document.getElementById('chat-input');
+  const txt = (inp?.value || '').trim();
+  if (!txt) return;
+  const conv = db.conversations.find(c => c.id === activeConvId);
+  if (!conv) return;
+
+  if (editingMsgId) {
+    const m = conv.messages.find(x => x.id === editingMsgId);
+    if (m) { m.text = txt; m.edited = true; }
+    editingMsgId = null;
+  } else {
+    conv.messages.push({
+      id: 'm' + Date.now(),
+      from: 'u_me',
+      sender: db.currentUser.displayName,
+      text: txt,
+      time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      reactions: [],
+      replyTo: replyToId,
+      read: true
+    });
+    replyToId = null;
+  }
+  saveDB();
+  render();
+}
+function sendDemoAttachment(label) {
+  const conv = db.conversations.find(c => c.id === activeConvId);
+  if (!conv) return;
+  conv.messages.push({
+    id: 'm' + Date.now(),
+    from: 'u_me',
+    sender: db.currentUser.displayName,
+    text: label,
+    time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+    reactions: [],
+    read: true
+  });
+  saveDB();
+  render();
+}
+function reactToMsg(id, emoji) {
+  const conv = db.conversations.find(c => c.id === activeConvId);
+  const m = conv?.messages.find(x => x.id === id);
+  if (!m) return;
+  if (!m.reactions) m.reactions = [];
+  if (m.reactions.includes(emoji)) m.reactions = m.reactions.filter(x => x !== emoji);
+  else m.reactions.push(emoji);
+  saveDB();
+  render();
+}
+function pinMsg(id) {
+  const conv = db.conversations.find(c => c.id === activeConvId);
+  if (!conv) return;
+  conv.pinnedId = id;
+  saveDB();
+  showToast('Message pinned');
+  render();
+}
+function unpinMsg() {
+  const conv = db.conversations.find(c => c.id === activeConvId);
+  if (!conv) return;
+  conv.pinnedId = null;
+  saveDB();
+  render();
+}
+function startEditMsg(id) {
+  const conv = db.conversations.find(c => c.id === activeConvId);
+  const m = conv?.messages.find(x => x.id === id);
+  if (!m) return;
+  editingMsgId = id;
+  render();
+  const inp = document.getElementById('chat-input');
+  if (inp) { inp.value = m.text; inp.focus(); }
+}
+function deleteMsg(id) {
+  const conv = db.conversations.find(c => c.id === activeConvId);
+  if (!conv) return;
+  conv.messages = conv.messages.filter(x => x.id !== id);
+  saveDB();
+  showToast('Message deleted');
+  render();
+}
+function openNewGroupModal() {
+  openModal(`
+    <form onsubmit="createGroup(event)" class="space-y-4">
+      <h3 class="text-lg font-bold">Create Private Group</h3>
+      <input id="ng-name" required placeholder="Group name (e.g. Study Crew)" class="w-full px-3.5 py-2.5 rounded-xl p-bg-elevated border p-border text-sm outline-none" />
+      <div class="text-xs p-muted">Private by default. Only invited friends can join.</div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border p-border text-xs font-semibold">Cancel</button>
+        <button type="submit" class="p-accent-bg px-4 py-2 rounded-xl text-xs font-bold">Create</button>
+      </div>
+    </form>
+  `);
+}
+function createGroup(e) {
+  e.preventDefault();
+  const name = document.getElementById('ng-name').value.trim();
+  const id = 'g' + Date.now();
+  db.conversations.unshift({
+    id, type: 'group', name, avatar: '🦊', color: 'from-sky-500 to-cyan-500',
+    ownerId: 'u_me', admins: ['u_me'], members: ['u_me'], theme: 'default', pinnedId: null, messages: []
+  });
+  activeConvId = id;
+  saveDB();
+  closeModal();
+  showToast(`Group "${name}" created!`);
+  render();
+}
+
+/* ---------- TAB: FRIENDS ---------- */
+function renderFriendsTab() {
+  return `
+    <div class="flex-1 p-5 sm:p-8 overflow-y-auto nice-scroll space-y-6 max-w-3xl">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold">Friends</h2>
+          <p class="text-xs p-muted">Your Friend Code: <span class="font-mono font-bold p-accent-text">${db.currentUser.friendCode}</span></p>
+        </div>
+        <form onsubmit="addFriendByCode(event)" class="flex gap-2">
+          <input id="fc-inp" required placeholder="Enter code (1234ABC)" class="px-3.5 py-2 rounded-xl p-bg-elevated border p-border text-xs font-mono uppercase outline-none" />
+          <button type="submit" class="p-accent-bg px-4 py-2 rounded-xl text-xs font-bold">Send Request</button>
+        </form>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-3">
+        ${db.friends.map(f => `
+          <div class="p-4 rounded-2xl p-bg-panel border p-border flex items-center gap-3">
+            <div class="w-11 h-11 rounded-full bg-gradient-to-br ${f.color} flex items-center justify-center text-xl shrink-0">${f.avatar}</div>
+            <div class="flex-1 min-w-0">
+              <div class="font-bold text-sm truncate">${f.name}</div>
+              <div class="text-[11px] p-muted truncate">${f.online ? '🟢 ' : '⚪ '}${f.status}</div>
+            </div>
+            <button onclick="removeFriend('${f.id}')" class="text-[11px] text-rose-400 font-semibold hover:underline">Remove</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+function addFriendByCode(e) {
+  e.preventDefault();
+  const code = document.getElementById('fc-inp').value.trim().toUpperCase();
+  if (!code) return;
+  db.requests.unshift({
+    id: 'r' + Date.now(),
+    name: `User ${code}`,
+    friendCode: code,
+    note: 'Pending friend request (connect backend for live lookup)',
+    status: 'pending'
+  });
+  db.notifications.unshift({ id: 'n' + Date.now(), type: 'request', text: `Sent friend request to ${code}`, time: 'Just now', read: false });
+  saveDB();
+  showToast(`Request logged for ${code}`);
+  document.getElementById('fc-inp').value = '';
+  render();
+}
+
+/* ---------- TAB: REQUESTS ---------- */
+function renderRequestsTab() {
+  const pending = db.requests.filter(r => r.status === 'pending');
+  return `
+    <div class="flex-1 p-5 sm:p-8 overflow-y-auto nice-scroll space-y-5 max-w-2xl">
+      <h2 class="text-2xl font-bold">Friend Requests</h2>
+      ${pending.length === 0 ? `
+        <div class="p-8 rounded-3xl p-bg-panel border p-border text-center space-y-2">
+          <div class="mx-auto w-16 h-16">${foxMascotSVG(64)}</div>
+          <div class="font-bold">All caught up!</div>
+          <p class="text-xs p-muted">No pending friend requests right now.</p>
+        </div>
+      ` : pending.map(r => `
+        <div class="p-4 rounded-2xl p-bg-panel border p-border flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-sm">${r.name} <span class="font-mono text-xs p-muted">(${r.friendCode})</span></div>
+            <div class="text-xs p-muted mt-0.5">${r.note}</div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="handleRequest('${r.id}', true)" class="p-accent-bg px-4 py-1.5 rounded-xl text-xs font-bold">Accept</button>
+            <button onclick="handleRequest('${r.id}', false)" class="px-4 py-1.5 rounded-xl p-bg-elevated border p-border text-xs font-semibold">Decline</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+function handleRequest(id, accept) {
+  const r = db.requests.find(x => x.id === id);
+  if (!r) return;
+  r.status = accept ? 'accepted' : 'declined';
+  if (accept) {
+    db.friends.push({ id: 'f' + Date.now(), name: r.name, friendCode: r.friendCode, online: true, status: 'New friend!', avatar: '🌟', color: 'from-sky-500 to-teal-500' });
+    showToast(`You and ${r.name} are now friends!`);
+  } else showToast('Request declined');
+  saveDB();
+  render();
+}
+
+/* ---------- TAB: NOTIFICATIONS ---------- */
+function renderNotifsTab() {
+  return `
+    <div class="flex-1 p-5 sm:p-8 overflow-y-auto nice-scroll space-y-4 max-w-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-bold">Notifications</h2>
+        <button onclick="db.notifications.forEach(n=>n.read=true); saveDB(); render();" class="text-xs p-accent-text font-semibold">Mark all read</button>
+      </div>
+      <div class="space-y-2">
+        ${db.notifications.map(n => `
+          <div class="p-3.5 rounded-2xl p-bg-panel border p-border flex items-center justify-between gap-3 ${n.read ? 'opacity-65' : ''}">
+            <div class="text-sm">${n.text}</div>
+            <span class="text-[11px] p-muted shrink-0">${n.time}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- TAB: PROFILE ---------- */
+function renderProfileTab() {
+  const u = db.currentUser;
+  return `
+    <div class="flex-1 p-5 sm:p-8 overflow-y-auto nice-scroll max-w-2xl space-y-5">
+      <h2 class="text-2xl font-bold">Your Profile</h2>
+      <div class="p-6 rounded-3xl p-bg-panel border p-border space-y-4">
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 rounded-2xl p-bg-elevated border p-border flex items-center justify-center">${foxMascotSVG(54)}</div>
+          <div>
+            <div class="text-xl font-bold">${u.displayName}</div>
+            <div class="text-xs p-muted">Friend Code: <span class="font-mono font-bold p-accent-text">${u.friendCode}</span></div>
+            <div class="text-[10px] text-emerald-400 mt-0.5">● Online</div>
+          </div>
+        </div>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="text-xs p-muted font-semibold">Display Name</label>
+            <input value="${u.displayName}" onchange="db.currentUser.displayName=this.value; saveDB(); showToast('Display name saved');" class="w-full mt-1 px-3.5 py-2 rounded-xl p-bg-elevated border p-border outline-none" />
+          </div>
+          <div>
+            <label class="text-xs p-muted font-semibold">Custom Status</label>
+            <input value="${u.status}" onchange="db.currentUser.status=this.value; saveDB(); showToast('Status updated');" class="w-full mt-1 px-3.5 py-2 rounded-xl p-bg-elevated border p-border outline-none" />
+          </div>
+          <div>
+            <label class="text-xs p-muted font-semibold">About Me</label>
+            <textarea onchange="db.currentUser.bio=this.value; saveDB(); showToast('Bio updated');" class="w-full mt-1 px-3.5 py-2 rounded-xl p-bg-elevated border p-border outline-none h-20 resize-none">${u.bio}</textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- TAB: CUSTOMIZATION ---------- */
+function renderCustomizeTab() {
+  const pals = [
+    ['arctic', 'Arctic Blue', '#38bdf8'],
+    ['emerald', 'Emerald', '#34d399'],
+    ['rose', 'Rose', '#fb7185'],
+    ['amber', 'Amber', '#fbbf24'],
+    ['mono', 'Monochrome', '#a1a1aa']
+  ];
+  return `
+    <div class="flex-1 p-5 sm:p-8 overflow-y-auto nice-scroll max-w-2xl space-y-5">
+      <h2 class="text-2xl font-bold">Customization</h2>
+      <div class="p-5 rounded-3xl p-bg-panel border p-border space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-bold text-sm">Appearance</div>
+            <div class="text-xs p-muted">Switch between dark and light mode.</div>
+          </div>
+          <button onclick="db.theme=db.theme==='dark'?'light':'dark'; saveDB(); render();" class="px-4 py-2 rounded-xl p-bg-elevated border p-border text-xs font-bold capitalize">${db.theme} Mode</button>
+        </div>
+        <div>
+          <div class="font-bold text-sm mb-2">Color Palette</div>
+          <div class="flex flex-wrap gap-2">
+            ${pals.map(([id, lbl, col]) => `
+              <button onclick="db.palette='${id}'; saveDB(); render();" class="px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 ${db.palette===id ? 'border-white p-bg-elevated' : 'p-border'}">
+                <span class="w-3.5 h-3.5 rounded-full" style="background:${col}"></span>${lbl}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- TAB: PRIVACY & SECURITY ---------- */
+function renderPrivacyTab() {
+  return `
+    <div class="flex-1 p-5 sm:p-8 overflow-y-auto nice-scroll max-w-2xl space-y-5">
+      <h2 class="text-2xl font-bold">Privacy & Security</h2>
+      <div class="p-5 rounded-3xl p-bg-panel border p-border space-y-4 text-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-bold">Private Sign-In Code</div>
+            <div class="text-xs p-muted">Never shown publicly or on your profile.</div>
+          </div>
+          <button onclick="showToast('Code is hidden for security. View it only on your account setup card.')" class="px-3 py-1.5 rounded-xl p-bg-elevated border p-border text-xs font-mono">••••-•••</button>
+        </div>
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-bold">Active Sessions</div>
+            <div class="text-xs p-muted">1 device currently signed in</div>
+          </div>
+          <span class="text-xs text-emerald-400 font-semibold">Protected</span>
+        </div>
+        <button onclick="view='login'; render();" class="px-4 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-400 text-xs font-bold">Sign Out</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- TAB: PARENT DASHBOARD ---------- */
+function renderParentTab() {
+  return `
+    <div class="flex-1 p-5 sm:p-8 overflow-y-auto nice-scroll max-w-3xl space-y-5">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl p-bg-elevated border p-border flex items-center justify-center text-2xl">🛡️</div>
+        <div>
+          <h2 class="text-2xl font-bold">Parent Dashboard</h2>
+          <p class="text-xs p-muted">Separate safety controls linked to ${db.currentUser.displayName}'s account.</p>
+        </div>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="p-4 rounded-2xl p-bg-panel border p-border space-y-2">
+          <div class="font-bold text-sm">Daily Screen-Time Limit</div>
+          <div class="text-2xl font-bold p-accent-text">${db.parent.screenLimitMins} mins</div>
+          <input type="range" min="15" max="240" step="15" value="${db.parent.screenLimitMins}" onchange="db.parent.screenLimitMins=Number(this.value); saveDB(); render();" class="w-full" />
+        </div>
+        <div class="p-4 rounded-2xl p-bg-panel border p-border space-y-2">
+          <div class="font-bold text-sm">Voice & Video Calls</div>
+          <button onclick="db.parent.allowCalls=!db.parent.allowCalls; saveDB(); render();" class="px-4 py-2 rounded-xl text-xs font-bold ${db.parent.allowCalls ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'}">
+            ${db.parent.allowCalls ? 'Allowed' : 'Blocked'}
+          </button>
+          <p class="text-[11px] p-muted">Private message contents are not automatically exposed.</p>
+        </div>
+      </div>
+      <div class="p-4 rounded-2xl p-bg-panel border p-border space-y-2">
+        <div class="font-bold text-sm">Safety Alerts</div>
+        ${db.parent.alerts.map(a => `<div class="text-xs p-3 rounded-xl p-bg-elevated border p-border flex justify-between"><span>${a.text}</span><span class="p-muted">${a.time}</span></div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- TAB: HELP & SUPPORT ---------- */
+function renderHelpTab() {
+  return `
+    <div class="flex-1 p-5 sm:p-8 overflow-y-auto nice-scroll max-w-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        ${foxMascotSVG(52, 'wink')}
+        <div>
+          <h2 class="text-2xl font-bold">Help & Support</h2>
+          <p class="text-xs p-muted">Tips from Pheebi the Arctic Fox</p>
+        </div>
+      </div>
+      <div class="p-5 rounded-3xl p-bg-panel border p-border space-y-3 text-sm leading-relaxed">
+        <p><strong>Connecting with real friends:</strong> This web app stores data in your browser. To message friends on other phones in real time, connect it to a backend like Firebase or Supabase (Auth + Firestore/Realtime DB + Storage) and WebRTC for live calls.</p>
+        <p><strong>Friend Codes vs. Sign-In Codes:</strong> Only share your Friend Code (<code>${db.currentUser.friendCode}</code>). Keep your Private Sign-In Code secret.</p>
+      </div>
+    </div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
